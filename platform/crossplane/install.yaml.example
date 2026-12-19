@@ -1,0 +1,63 @@
+apiVersion: pkg.crossplane.io/v1
+kind: Function
+metadata:
+  name: function-patch-and-transform
+spec:
+  package: xpkg.crossplane.io/crossplane-contrib/function-patch-and-transform:VERSION
+---
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: xserviceprofiles.platformforge.io
+spec:
+  scope: Namespaced
+  group: platformforge.io
+  names:
+    kind: XServiceProfile
+    plural: xserviceprofiles
+  versions:
+  - name: v1alpha1
+    served: true
+    referenceable: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          spec:
+            type: object
+            required: [team]
+            properties:
+              team:
+                type: string
+                pattern: '^[a-z][a-z0-9-]+$'
+---
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: service-profile
+spec:
+  compositeTypeRef:
+    apiVersion: platformforge.io/v1alpha1
+    kind: XServiceProfile
+  mode: Pipeline
+  pipeline:
+  - step: profile
+    functionRef:
+      name: function-patch-and-transform
+    input:
+      apiVersion: pt.fn.crossplane.io/v1beta1
+      kind: Resources
+      resources:
+      - name: metadata
+        base:
+          apiVersion: v1
+          kind: ConfigMap
+          data:
+            profile: small
+        patches:
+        - fromFieldPath: metadata.name
+          toFieldPath: metadata.name
+        - fromFieldPath: spec.team
+          toFieldPath: data.team
+        readinessChecks:
+        - type: None

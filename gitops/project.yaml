@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: payments-dev
+  namespace: argocd
+spec:
+  sourceRepos:
+  - https://github.com/YOUR_ORG/PlatformForge.git
+  destinations:
+  - server: https://kubernetes.default.svc
+    namespace: pf-payments-dev
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+  - {group: apps, kind: Deployment}
+  - {group: "", kind: Service}
+  - {group: autoscaling, kind: HorizontalPodAutoscaler}
+  - {group: policy, kind: PodDisruptionBudget}
+  - {group: monitoring.coreos.com, kind: ServiceMonitor}

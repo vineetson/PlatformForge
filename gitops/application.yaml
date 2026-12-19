@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: payments
+  namespace: argocd
+spec:
+  project: payments-dev
+  source:
+    repoURL: https://github.com/YOUR_ORG/PlatformForge.git
+    targetRevision: main
+    path: charts/service
+    helm:
+      releaseName: payments
+      valueFiles:
+      - ../../gitops/payments.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pf-payments-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - PruneLast=true

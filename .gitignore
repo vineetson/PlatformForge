@@ -1,0 +1,17 @@
+.venv/
+.tools/
+__pycache__/
+.pytest_cache/
+.env*
+.terraform/
+*.tfstate*
+*.tfvars
+*.plan
+*.tfplan
+gha-creds-*.json
+out/
+kubeconfig
+*.kubeconfig
+*.tfvars.json
+/PlatformForge_Implementation_Guide.docx
+/.github/modernize/.runtime/

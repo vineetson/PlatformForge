@@ -1,0 +1,36 @@
+name: Platform checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+      - run: helm lint charts/service
+      - run: go install sigs.k8s.io/kind@v0.27.0
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.32.2
+      - run: PATH="$(go env GOPATH)/bin:$PATH" bash scripts/local.sh
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - run: terraform fmt -check -recursive infra
+      - run: |
+          for root in bootstrap identity envs/dev; do
+            terraform -chdir=infra/$root init -backend=false -lockfile=readonly
+            terraform -chdir=infra/$root validate
+          done

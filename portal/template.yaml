@@ -1,0 +1,43 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: request-fastapi
+  title: Request a development API
+spec:
+  owner: group:default/team-payments
+  type: service
+  parameters:
+    - title: Payments team development environment
+      required: [name, profile, storage]
+      properties:
+        name:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{1,29}[a-z0-9]$'
+        profile:
+          type: string
+          enum: [small, medium]
+        storage:
+          type: boolean
+          default: false
+  steps:
+    - id: render
+      name: Prepare service request
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          profile: ${{ parameters.profile }}
+          storage: ${{ parameters.storage }}
+    - id: review
+      name: Open pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=YOUR_ORG&repo=PlatformForge
+        branchName: request/${{ parameters.name }}
+        title: Request ${{ parameters.name }}
+        description: Review development API and storage settings.
+  output:
+    links:
+      - title: Review request
+        url: ${{ steps.review.output.remoteUrl }}

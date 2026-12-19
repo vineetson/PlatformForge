@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: payments-slo
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  groups:
+  - name: payments
+    rules:
+    - alert: PaymentsFastBurn
+      expr: |
+        (
+          sum(rate(http_requests_total{namespace="pf-payments-dev",status=~"5..",handler!~"/healthz|/readyz|/metrics"}[1h]))
+          / sum(rate(http_requests_total{namespace="pf-payments-dev",handler!~"/healthz|/readyz|/metrics"}[1h]))
+        ) > 0.0144
+        and
+        (
+          sum(rate(http_requests_total{namespace="pf-payments-dev",status=~"5..",handler!~"/healthz|/readyz|/metrics"}[5m]))
+          / sum(rate(http_requests_total{namespace="pf-payments-dev",handler!~"/healthz|/readyz|/metrics"}[5m]))
+        ) > 0.0144
+        and
+        sum(increase(http_requests_total{namespace="pf-payments-dev",handler!~"/healthz|/readyz|/metrics"}[5m])) > 100
+      for: 2m
+      labels: {severity: page, team: team-payments}
+      annotations:
+        summary: "Payments SLO fast burn"
+        runbook_url: "https://github.com/YOUR_ORG/payments-api/blob/main/docs/runbook.md"

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pf-payments-dev
+  labels:
+    platformforge.io/team: team-payments
+    pod-security.kubernetes.io/enforce: restricted

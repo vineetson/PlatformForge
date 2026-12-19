@@ -1,0 +1,13 @@
+apiVersion: platformforge.io/v1alpha1
+kind: ServiceRequest
+metadata:
+  name: payments
+spec:
+  owner: group:default/team-payments
+  language: python-fastapi
+  environment: dev
+  profile: small
+  dependencies:
+    storage: true
+    postgres: false
+  dataClassification: internal

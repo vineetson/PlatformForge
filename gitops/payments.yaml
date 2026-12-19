@@ -1,0 +1,11 @@
+replicas: 1
+image:
+  repository: payments-api
+  tag: dev-001
+  digest: ""
+  pullPolicy: IfNotPresent
+team: team-payments
+port: 8000
+resources:
+  requests: {cpu: 100m, memory: 128Mi}
+  limits: {cpu: 500m, memory: 256Mi}

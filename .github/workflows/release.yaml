@@ -1,0 +1,62 @@
+name: Release payments to development
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: payments-release
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: dev-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    env:
+      IMAGE: asia-south1-docker.pkg.dev/${{ vars.GCP_PROJECT }}/platformforge/payments
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q
+          python generate.py
+          docker build -t "$IMAGE:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" .
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.BUILD_WIF_PROVIDER }}
+          service_account: ${{ vars.BUILD_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+      - name: Publish and propose immutable deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
+          tag="$IMAGE:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker push "$tag"
+          export DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$tag" | cut -d@ -f2)
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          python - <<'PY'
+          import os, yaml, pathlib
+          p = pathlib.Path("gitops/payments.yaml")
+          values = yaml.safe_load(p.read_text())
+          values.update(yaml.safe_load(pathlib.Path("out/payments.yaml").read_text()))
+          values["image"] = dict(repository=os.environ["IMAGE"], digest=os.environ["DIGEST"], pullPolicy="IfNotPresent")
+          p.write_text(yaml.safe_dump(values))
+          PY
+          helm lint charts/service -f gitops/payments.yaml
+          git diff --quiet gitops/payments.yaml && exit 0
+          branch="release/payments-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add gitops/payments.yaml
+          git commit -m "Release payments $DIGEST"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "Deploy payments to dev" --body "$IMAGE@$DIGEST"

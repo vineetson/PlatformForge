@@ -1,0 +1,10 @@
+apiVersion: platformforge.io/v1alpha1
+kind: XServiceProfile
+metadata:
+  name: payments-profile
+  namespace: pf-payments-dev
+spec:
+  team: team-payments
+  crossplane:
+    compositionRef:
+      name: service-profile
